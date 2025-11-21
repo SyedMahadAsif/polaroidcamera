@@ -27,6 +27,106 @@
             touch-action: none;
         }
 
+@media (max-width: 400px) {
+    body {
+        flex-direction: column;
+        align-items: center;
+        justify-content: flex-start;
+        padding: 0 5px;
+    }
+
+    .camera-zone {
+        flex: 0 0 auto;
+        width: 100%;
+        height: auto;
+        padding-top: 20px;
+        padding-bottom: 20px;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+    }
+
+    .camera-wrapper {
+        width: 80%;          /* smaller width */
+        max-width: 300px;    /* cap maximum width */
+        aspect-ratio: 1 / 1; /* square camera */
+        margin: 0 auto;
+    }
+
+    .desk-zone {
+        width: 100%;
+        height: 40vh;        /* smaller height for polaroid desk */
+        margin-top: 10px;
+    }
+
+    .btn-container {
+        top: 5px;
+        right: 5px;
+        gap: 5px;
+        flex-wrap: wrap;
+    }
+
+    .action-btn {
+        font-size: 10px;
+        padding: 4px 8px;
+    }
+
+    .shutter-btn {
+        width: 12%;          /* slightly smaller shutter */
+        height: 12%;
+        bottom: 40%;
+        left: 18%;
+    }
+
+    /* Tooltips */
+    #tooltip-1 { left: 5%; bottom: 42%; font-size: 12px; }
+    #tooltip-2 { top: -70px; left: 50%; transform: translateX(-50%) translateY(0); font-size: 12px; }
+}
+
+
+@media (max-width: 768px) {
+    body {
+        flex-direction: column;
+        justify-content: center;  /* center vertically */
+        align-items: center;      /* center horizontally */
+        min-height: 100vh;        /* full screen height */
+        padding: 0;
+    }
+
+    .camera-zone {
+        width: 100%;
+        display: flex;
+        justify-content: center;
+        align-items: center;      /* vertical + horizontal centering */
+        flex: 0 0 auto;
+        margin: 0;
+        padding: 0;
+    }
+
+    .camera-wrapper {
+        width: 80%;           /* responsive width */
+        max-width: 350px;
+        aspect-ratio: 1 / 1;  /* square camera feed */
+    }
+
+    .desk-zone {
+        width: 100%;
+        height: auto;          /* allow desk to grow below camera */
+        margin-top: 20px;
+    }
+
+    .btn-container {
+        top: 5px;
+        right: 5px;
+        flex-wrap: wrap;
+    }
+
+    .action-btn {
+        font-size: 12px;
+        padding: 4px 8px;
+    }
+}
+
         .camera-zone {
             flex: 0 0 50%;
             max-width: 600px;
@@ -346,15 +446,17 @@
     </style>
 </head>
 <body>
+        
 
     <div class="btn-container">
         <button class="action-btn" id="download-btn" title="Download Collage">DOWNLOAD</button>
         <button class="action-btn" id="reset-btn" title="Clear all photos">RESET</button>
+        <p>Mahad</p>
     </div>
-        <p>Created by Mahad</p>
 
     <div class="camera-zone">
         <div class="camera-wrapper">
+            
             <!-- Tooltip 1: Attached near button area -->
             <div class="tooltip visible" id="tooltip-1">Click button to take pic</div>
             
@@ -492,37 +594,21 @@
             }
         });
 
-        downloadBtn.addEventListener('click', () => {
-            // Hide tooltips for screenshot
-            const t1Visible = tooltip1.classList.contains('visible');
-            const t2Visible = tooltip2.classList.contains('visible');
-            tooltip1.classList.remove('visible');
-            tooltip2.classList.remove('visible');
+      downloadBtn.addEventListener('click', () => {
+    if (!latestPolaroid) return alert("No polaroid to download!");
 
-            cameraZone.style.display = 'none';
-            btnContainer.style.display = 'none';
+    html2canvas(latestPolaroid, {
+        backgroundColor: null, // preserves the white polaroid frame
+        scale: 2
+    }).then(canvas => {
+        const link = document.createElement('a');
+        link.download = 'my-polaroid.png';
+        link.href = canvas.toDataURL('image/png');
+        link.click();
+    }).catch(err => console.error("Polaroid download failed:", err));
+});
 
-            html2canvas(document.body, {
-                backgroundColor: '#d4d4d4',
-                useCORS: true,
-                scale: 2
-            }).then(canvas => {
-                const link = document.createElement('a');
-                link.download = 'my-polaroid-collage.png';
-                link.href = canvas.toDataURL();
-                link.click();
-                cameraZone.style.display = 'flex';
-                btnContainer.style.display = 'flex';
-                
-                // Restore tooltips
-                if(t1Visible) tooltip1.classList.add('visible');
-                if(t2Visible) tooltip2.classList.add('visible');
-            }).catch(err => {
-                console.error("Screenshot failed", err);
-                cameraZone.style.display = 'flex';
-                btnContainer.style.display = 'flex';
-            });
-        });
+
 
         shutter.addEventListener('click', (e) => {
             e.preventDefault(); 
@@ -559,20 +645,23 @@
             ejectPhoto(canvas.toDataURL('image/jpeg'));
         });
 
-        function ejectPhoto(src) {
-            // Clear slot but keep tooltip!
-            // Save tooltip reference
-            const t2 = document.getElementById('tooltip-2');
-            
-            // Remove ONLY polaroid children
-            Array.from(slot.children).forEach(child => {
-                if(child.id !== 'tooltip-2') slot.removeChild(child);
-            });
+       let latestPolaroid = null;
 
-            const p = createPolaroidElement(src, getTodayDateString(), null, null, null, false, true);
-            p.classList.add('ejecting');
-            slot.appendChild(p);
-        }
+function ejectPhoto(src) {
+    const tooltip = document.getElementById('tooltip-2');
+
+    // Remove previous polaroid
+    if (latestPolaroid && latestPolaroid.parentNode) {
+        latestPolaroid.remove();
+    }
+
+    // Create new polaroid
+    latestPolaroid = createPolaroidElement(src, getTodayDateString(), null, null, null, false, true);
+    latestPolaroid.classList.add('ejecting');
+    slot.appendChild(latestPolaroid);
+}
+
+
 
         function makeDraggable(elm) {
             let startX = 0, startY = 0, initialLeft = 0, initialTop = 0;
